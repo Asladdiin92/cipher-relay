@@ -39,6 +39,7 @@ import { createBottomNav } from './components/BottomNav.js';
 const SESSION_KEY = 'cipherrelay.session.v1';
 const ACTIVE_PEER_KEY = 'cipherrelay.activePeer.v1';
 const PREFS_KEY_PREFIX = 'cipherrelay.prefs.v1.';
+const SERVER_URL_KEY = 'cipherrelay.serverUrl.v1';
 const MAX_RAW_FILE_BYTES = 11 * 1024 * 1024;
 
 const IMAGE_MIME_BY_EXT = {
@@ -313,13 +314,109 @@ async function copyTextToClipboard(text) {
 
 // API & Persistence ----------------------------------------------------------
 
+function normalizeServerUrl(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error('Enter a valid http:// or https:// server URL.');
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Server URL must start with http:// or https://.');
+  }
+  return parsed.origin + parsed.pathname.replace(/\/+$/, '');
+}
+
+function getDefaultServerUrl() {
+  try {
+    return normalizeServerUrl(globalThis.__CIPHER_RELAY_DEFAULT_SERVER__ || '');
+  } catch {
+    return '';
+  }
+}
+
+function getConfiguredServerUrl() {
+  try {
+    const saved = window.localStorage.getItem(SERVER_URL_KEY);
+    if (saved) return normalizeServerUrl(saved);
+  } catch {
+    // Ignore storage access or malformed saved URL.
+  }
+  return getDefaultServerUrl();
+}
+
+function isNativeMobileApp() {
+  return Boolean(
+    globalThis.Capacitor?.isNativePlatform?.() ||
+    window.location.protocol === 'capacitor:' ||
+    window.location.protocol === 'ionic:'
+  );
+}
+
+function apiUrl(endpoint) {
+  if (/^https?:\/\//i.test(endpoint)) return endpoint;
+  const base = getConfiguredServerUrl();
+  return base ? `${base}${endpoint}` : endpoint;
+}
+
+function syncServerUrlUI() {
+  const current = getConfiguredServerUrl();
+  const display = current || (isNativeMobileApp() ? 'Not configured' : 'Same origin (browser)');
+  const authSummary = $('authServerUrlSummary');
+  if (authSummary) authSummary.textContent = current ? current.replace(/^https?:\/\//, '') : (isNativeMobileApp() ? 'Required' : 'Same origin');
+  const authInput = $('authServerUrlInput');
+  if (authInput && authInput !== document.activeElement) {
+    authInput.value = current;
+  }
+  const settingsVal = $('settingsServerUrlValue');
+  if (settingsVal) settingsVal.textContent = display;
+
+  const details = $('serverConfigDetails');
+  if (details && isNativeMobileApp() && !current) {
+    details.open = true;
+  }
+}
+
+function saveServerUrlPreference(raw) {
+  const normalized = normalizeServerUrl(raw);
+  try {
+    if (normalized) {
+      window.localStorage.setItem(SERVER_URL_KEY, normalized);
+    } else {
+      window.localStorage.removeItem(SERVER_URL_KEY);
+    }
+  } catch {
+    // Ignore storage quota errors.
+  }
+  syncServerUrlUI();
+  return getConfiguredServerUrl();
+}
+
+function openServerUrlModal() {
+  const errEl = $('modalServerUrlError');
+  errEl.classList.add('hidden');
+  $('modalServerUrlInput').value = getConfiguredServerUrl();
+  openModal('modalServerUrl');
+}
+
+function ensureMobileServerUrlConfigured() {
+  if (isNativeMobileApp() && !getConfiguredServerUrl()) {
+    const details = $('serverConfigDetails');
+    if (details) details.open = true;
+    $('authServerUrlInput')?.focus();
+    throw new Error('Configure your Relay server URL below before signing in.');
+  }
+}
+
 async function apiJson(method, endpoint, body, useAuth = true) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json; charset=utf-8';
   if (useAuth && state.session?.token) {
     headers.Authorization = `Bearer ${state.session.token}`;
   }
-  const res = await fetch(endpoint, {
+  const res = await fetch(apiUrl(endpoint), {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -824,6 +921,7 @@ async function handleSignUp(e) {
   btn.textContent = 'Creating account...';
 
   try {
+    ensureMobileServerUrlConfigured();
     const username = validateUsername($('signupUsername').value.trim());
     const password = $('signupPassword').value;
     if (password.length < 8) throw new Error('Password must be at least 8 characters.');
@@ -883,6 +981,7 @@ async function handleLogIn(e) {
   btn.textContent = 'Signing in...';
 
   try {
+    ensureMobileServerUrlConfigured();
     const username = validateUsername($('loginUsername').value.trim());
     const password = $('loginPassword').value;
     if (!password) throw new Error('Password is required.');
@@ -1127,7 +1226,7 @@ function connectSse() {
     state.eventSource.close();
   }
   let hadDisconnect = false;
-  const es = new EventSource(`/api/events?token=${encodeURIComponent(state.session.token)}`);
+  const es = new EventSource(apiUrl(`/api/events?token=${encodeURIComponent(state.session.token)}`));
   state.eventSource = es;
 
   es.addEventListener('connected', () => {
@@ -3070,6 +3169,58 @@ function bindEvents() {
 
   $('btnLogOut').addEventListener('click', handleLogOutWithConfirm);
   $('btnMenuInvite').addEventListener('click', openInviteModal);
+  $('btnMenuServerUrl').addEventListener('click', openServerUrlModal);
+  $('btnSaveAuthServerUrl').addEventListener('click', () => {
+    const errEl = $('authServerUrlError');
+    errEl.classList.add('hidden');
+    try {
+      const saved = saveServerUrlPreference($('authServerUrlInput').value);
+      showToast('ok', saved ? `Relay server set to ${saved}` : 'Using default server origin');
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+  $('btnResetAuthServerUrl').addEventListener('click', () => {
+    $('authServerUrlError').classList.add('hidden');
+    const saved = saveServerUrlPreference('');
+    $('authServerUrlInput').value = saved;
+    showToast('ok', saved ? `Reset to ${saved}` : 'Reset to same origin');
+  });
+  $('formServerUrl').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = $('modalServerUrlError');
+    errEl.classList.add('hidden');
+    try {
+      const prev = getConfiguredServerUrl();
+      const next = normalizeServerUrl($('modalServerUrlInput').value);
+      if (next !== prev && state.session) {
+        const ok = await confirmAction({
+          title: 'Switch relay server?',
+          message: 'Switching servers signs you out of this session so your keys and token stay isolated per server.',
+          confirmLabel: 'Switch server',
+          danger: false,
+        });
+        if (!ok) return;
+      }
+      saveServerUrlPreference(next);
+      closeModal('modalServerUrl');
+      if (next !== prev && state.session) {
+        teardownSession();
+        clearSessionStorage();
+        showAuthScreen('login');
+      } else {
+        showToast('ok', next ? `Relay server set to ${next}` : 'Using default server origin');
+      }
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+  $('btnResetModalServerUrl').addEventListener('click', () => {
+    $('modalServerUrlError').classList.add('hidden');
+    $('modalServerUrlInput').value = getDefaultServerUrl();
+  });
   $('btnMenuKeyBackup').addEventListener('click', openKeyBackupModal);
   $('btnMenuDeveloper').addEventListener('click', () => setNav('developer'));
   $('btnRefreshInspect').addEventListener('click', () => refreshInspector().catch((err) => showToast('err', err.message)));
@@ -3396,6 +3547,7 @@ async function init() {
   }
 
   bindEvents();
+  syncServerUrlUI();
   const saved = loadSessionStorage();
   if (saved) {
     await bootAuthenticatedSession(saved);

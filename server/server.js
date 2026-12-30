@@ -449,6 +449,41 @@ function summarizeMessageForEavesdropper(msg) {
   };
 }
 
+const DEFAULT_MOBILE_CORS_ORIGINS = new Set([
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
+  'ionic://localhost',
+]);
+
+const LOCALHOST_ORIGIN_RE = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/i;
+
+function resolveAllowedCorsOrigin(origin) {
+  if (!origin || typeof origin !== 'string') return null;
+  const envOrigins = String(process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (envOrigins.includes('*')) return '*';
+  if (envOrigins.includes(origin)) return origin;
+  if (DEFAULT_MOBILE_CORS_ORIGINS.has(origin) || LOCALHOST_ORIGIN_RE.test(origin)) {
+    return origin;
+  }
+  return null;
+}
+
+function applyCorsHeaders(req, res) {
+  const allowed = resolveAllowedCorsOrigin(req.headers.origin);
+  if (!allowed) return;
+  res.setHeader('Access-Control-Allow-Origin', allowed);
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  if (allowed !== '*') {
+    res.setHeader('Vary', 'Origin');
+  }
+}
+
 function createRequestHandler(store, sseHub, meta) {
   return async (req, res) => {
     try {
@@ -456,7 +491,7 @@ function createRequestHandler(store, sseHub, meta) {
       const segments = reqUrl.pathname.split('/').filter(Boolean).map(decodeRouteParam);
       const method = (req.method ?? 'GET').toUpperCase();
 
-      // Static UI routes
+      // Static UI routes (same-origin, strict CSP)
       if (method === 'GET') {
         const asset = STATIC_UI_ROUTES.get(reqUrl.pathname);
         if (asset) {
@@ -467,6 +502,14 @@ function createRequestHandler(store, sseHub, meta) {
           res.end();
           return;
         }
+      }
+
+      // Apply CORS headers for API/relay endpoints accessed by mobile WebViews (Capacitor)
+      applyCorsHeaders(req, res);
+      if (method === 'OPTIONS') {
+        res.writeHead(204);
+        res.end();
+        return;
       }
 
       // Network discovery for "Invite / Connect Another Device"

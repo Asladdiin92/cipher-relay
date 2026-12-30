@@ -12,9 +12,17 @@
     "test:attacks": "node scripts/attack-lab.js",
     "test:web": "node scripts/web-interop-test.js",
     "test:auth": "node scripts/auth-sse-test.js",
-    "test": "npm run test:attacks && npm run test:web && npm run test:auth"
+    "test": "npm run test:attacks && npm run test:web && npm run test:auth",
+    "mobile:web": "node scripts/build-mobile-web.js",
+    "mobile:android:init": "npx cap add android && node scripts/configure-android.js",
+    "mobile:android:sync": "npm run mobile:web && npx cap sync android && node scripts/configure-android.js"
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^8.7.2"
   }
 }

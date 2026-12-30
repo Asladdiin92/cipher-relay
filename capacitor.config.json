@@ -1,0 +1,9 @@
+{
+  "appId": "com.cipherrelay.app",
+  "appName": "CipherRelay",
+  "webDir": "dist-mobile",
+  "backgroundColor": "#0D0D12",
+  "server": {
+    "androidScheme": "https"
+  }
+}

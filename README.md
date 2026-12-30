@@ -33,3 +33,18 @@ Runs all three suites sequentially:
 1. `npm run test:attacks` (`scripts/attack-lab.js`)
 2. `npm run test:web` (`scripts/web-interop-test.js`)
 3. `npm run test:auth` (`scripts/auth-sse-test.js`)
+
+## Mobile App (Android APK via GitHub Actions)
+
+CipherRelay packages `public/` + `src/protocol.js` as a standalone Android app using **Capacitor 8** (zero runtime dependencies added to the server).
+
+- **GitHub Actions:** `.github/workflows/android-build.yml` runs `npm test`, builds `dist-mobile/`, generates & configures `android/`, compiles a debug APK with Gradle (`JDK 21`, `Android SDK 36`), and uploads `cipherrelay-android-debug-apk` as a downloadable artifact.
+- **Relay Server URL:** On standalone mobile builds, configure the relay URL directly in the **Relay server** section on Sign In (or **Settings → Relay server**). You can optionally bake in a default URL by setting the `RELAY_SERVER_URL` repository variable or passing it when dispatching the workflow manually.
+- **CORS:** `server/server.js` allows mobile WebView origins (`https://localhost`, `capacitor://localhost`, `ionic://localhost`, and `localhost`/`127.0.0.1` ports). Set `CORS_ORIGINS` (comma-separated) for additional origins.
+- **Local Web Bundle:**
+  ```bash
+  npm ci
+  npm run mobile:web
+  npm run mobile:android:init   # generates android/ + patches manifest
+  ```
+

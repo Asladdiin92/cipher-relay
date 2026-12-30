@@ -1,3 +1,5 @@
 node_modules/
 server/store.json
 .env
+dist-mobile/
+android/
