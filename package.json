@@ -1,0 +1,20 @@
+{
+  "name": "cipher-relay",
+  "version": "1.0.0",
+  "description": "End-to-End Encrypted & Digitally Signed Multi-Device Real-Time Messenger using RSA-2048 (OAEP/PSS), AES-256-GCM, and SSE",
+  "type": "module",
+  "bin": {
+    "cipher-relay": "./bin/relay.js"
+  },
+  "scripts": {
+    "server": "node server/server.js",
+    "cli": "node bin/relay.js",
+    "test:attacks": "node scripts/attack-lab.js",
+    "test:web": "node scripts/web-interop-test.js",
+    "test:auth": "node scripts/auth-sse-test.js",
+    "test": "npm run test:attacks && npm run test:web && npm run test:auth"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
