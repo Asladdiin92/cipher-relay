@@ -35,6 +35,15 @@ const STATIC_UI_ROUTES = new Map([
   ['/app.js', { filePath: path.join(PROJECT_ROOT, 'public', 'app.js'), contentType: 'text/javascript; charset=utf-8', isHtml: false }],
   ['/webCryptoEngine.js', { filePath: path.join(PROJECT_ROOT, 'public', 'webCryptoEngine.js'), contentType: 'text/javascript; charset=utf-8', isHtml: false }],
   ['/src/protocol.js', { filePath: path.join(PROJECT_ROOT, 'src', 'protocol.js'), contentType: 'text/javascript; charset=utf-8', isHtml: false }],
+  ['/components/icons.js', { filePath: path.join(PROJECT_ROOT, 'public', 'components', 'icons.js'), contentType: 'text/javascript; charset=utf-8', isHtml: false }],
+  ['/components/chatAdapter.js', { filePath: path.join(PROJECT_ROOT, 'public', 'components', 'chatAdapter.js'), contentType: 'text/javascript; charset=utf-8', isHtml: false }],
+  ['/components/ChatsHeader.js', { filePath: path.join(PROJECT_ROOT, 'public', 'components', 'ChatsHeader.js'), contentType: 'text/javascript; charset=utf-8', isHtml: false }],
+  ['/components/ChatFilterTabs.js', { filePath: path.join(PROJECT_ROOT, 'public', 'components', 'ChatFilterTabs.js'), contentType: 'text/javascript; charset=utf-8', isHtml: false }],
+  ['/components/SortDropdown.js', { filePath: path.join(PROJECT_ROOT, 'public', 'components', 'SortDropdown.js'), contentType: 'text/javascript; charset=utf-8', isHtml: false }],
+  ['/components/ChatSearchControls.js', { filePath: path.join(PROJECT_ROOT, 'public', 'components', 'ChatSearchControls.js'), contentType: 'text/javascript; charset=utf-8', isHtml: false }],
+  ['/components/ChatListItem.js', { filePath: path.join(PROJECT_ROOT, 'public', 'components', 'ChatListItem.js'), contentType: 'text/javascript; charset=utf-8', isHtml: false }],
+  ['/components/ComposeFab.js', { filePath: path.join(PROJECT_ROOT, 'public', 'components', 'ComposeFab.js'), contentType: 'text/javascript; charset=utf-8', isHtml: false }],
+  ['/components/BottomNav.js', { filePath: path.join(PROJECT_ROOT, 'public', 'components', 'BottomNav.js'), contentType: 'text/javascript; charset=utf-8', isHtml: false }],
 ]);
 
 const HTML_CSP = [

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0B1018">
+  <meta name="theme-color" content="#0D0D12">
   <title>CipherRelay</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23347DF0'/%3E%3Cpath d='M18 22a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H29l-9 7v-7h-2a6 6 0 0 1-6-6V22z' fill='%23ffffff'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%239333EA'/%3E%3Cstop offset='1' stop-color='%23D946EF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M18 22a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H29l-9 7v-7h-2a6 6 0 0 1-6-6V22z' fill='%23ffffff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -110,35 +110,38 @@
 
     <!-- CORE SCREEN 1: CHATS LIST -->
     <section class="sidebar-pane" aria-label="Chats">
-      <header class="sidebar-header">
-        <div class="sidebar-title-row">
-          <h1 class="sidebar-title">Chats</h1>
-          <span id="connectionStatus" class="connection-pill hidden" aria-live="polite">
-            <span class="status-dot"></span>
-            <span id="connectionStatusText">Reconnecting...</span>
-          </span>
-        </div>
+      <div class="sidebar-sticky-top">
+        <header id="chatsHeaderMount" class="chats-app-bar">
+          <div class="chats-app-bar-left"></div>
+          <div class="chats-app-bar-center">
+            <h1 class="chats-app-bar-title">Chats</h1>
+            <span id="connectionStatus" class="connection-pill hidden" aria-live="polite">
+              <span class="status-dot"></span>
+              <span id="connectionStatusText">Reconnecting...</span>
+            </span>
+          </div>
+          <div class="chats-app-bar-right"></div>
+        </header>
 
-        <div class="search-wrap">
-          <span class="search-icon" data-icon="search"></span>
-          <input id="chatSearchInput" type="search" placeholder="Search" autocomplete="off" aria-label="Search contacts and messages">
-          <button type="button" id="btnClearSearch" class="search-clear hidden" title="Clear search" aria-label="Clear search">
-            <span data-icon="x"></span>
-          </button>
-        </div>
-      </header>
+        <div id="chatFilterTabsMount" class="chat-filter-tabs" role="tablist" aria-label="Filter conversations"></div>
+      </div>
 
       <div id="chatSidebarBody" class="sidebar-body">
-        <div id="chatLoadingState" class="chat-skeleton-list hidden" aria-hidden="true">
-          <div class="chat-skeleton-row"><div class="skel-avatar"></div><div class="skel-lines"><div class="skel-line w-60"></div><div class="skel-line w-85"></div></div></div>
-          <div class="chat-skeleton-row"><div class="skel-avatar"></div><div class="skel-lines"><div class="skel-line w-45"></div><div class="skel-line w-75"></div></div></div>
-          <div class="chat-skeleton-row"><div class="skel-avatar"></div><div class="skel-lines"><div class="skel-line w-55"></div><div class="skel-line w-80"></div></div></div>
+        <div id="chatSearchControlsMount" class="chat-search-controls"></div>
+
+        <div id="chatTabPanel" role="tabpanel" aria-labelledby="chatTab-all">
+          <div id="chatLoadingState" class="chat-skeleton-list hidden" aria-hidden="true">
+            <div class="chat-skeleton-row"><div class="skel-avatar"></div><div class="skel-lines"><div class="skel-row-top"><div class="skel-line w-45"></div><div class="skel-line w-15"></div></div><div class="skel-line w-80"></div><div class="skel-pills"><div class="skel-pill"></div><div class="skel-pill w-pill-sm"></div></div></div></div>
+            <div class="chat-skeleton-row"><div class="skel-avatar"></div><div class="skel-lines"><div class="skel-row-top"><div class="skel-line w-55"></div><div class="skel-line w-15"></div></div><div class="skel-line w-70"></div></div></div>
+            <div class="chat-skeleton-row"><div class="skel-avatar"></div><div class="skel-lines"><div class="skel-row-top"><div class="skel-line w-40"></div><div class="skel-line w-15"></div></div><div class="skel-line w-85"></div></div></div>
+            <div class="chat-skeleton-row"><div class="skel-avatar"></div><div class="skel-lines"><div class="skel-row-top"><div class="skel-line w-50"></div><div class="skel-line w-15"></div></div><div class="skel-line w-65"></div></div></div>
+          </div>
+          <div id="chatList" class="chat-list" role="list"></div>
         </div>
-        <div id="chatList" class="chat-list" role="list"></div>
       </div>
 
       <!-- FLOATING NEW CONVERSATION ACTION -->
-      <button type="button" id="btnFloatingCompose" class="floating-compose-btn" title="New conversation" aria-label="New conversation">
+      <button type="button" id="btnFloatingCompose" class="floating-compose-btn" title="New chat" aria-label="Start a new conversation">
         <span data-icon="edit"></span>
       </button>
     </section>
@@ -476,7 +479,7 @@
     </main>
 
     <!-- MOBILE 2-TAB BOTTOM BAR -->
-    <nav class="bottom-nav" aria-label="Mobile navigation">
+    <nav id="bottomNav" class="bottom-nav" aria-label="Mobile navigation">
       <button type="button" class="bottom-nav-btn active" data-nav="chats" aria-label="Chats">
         <span class="nav-icon-wrap">
           <span data-icon="message"></span>
@@ -491,6 +494,25 @@
         <span class="bottom-nav-label">Settings</span>
       </button>
     </nav>
+  </div>
+
+  <!-- CHAT ROW CONTEXT MENU (RIGHT-CLICK / LONG-PRESS) -->
+  <div id="chatContextMenu" class="obsidian-popover chat-context-menu hidden" role="menu" aria-label="Conversation actions"></div>
+
+  <!-- MODAL: MANAGE FAVORITES -->
+  <div id="modalManageFavorites" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalFavoritesTitle">
+    <div class="modal-sheet modal-sm">
+      <div class="modal-header">
+        <h3 id="modalFavoritesTitle">Manage favorites</h3>
+        <button type="button" class="icon-btn modal-close" data-close-modal="modalManageFavorites" title="Close" aria-label="Close">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body stack-md">
+        <p class="helper-text">Star conversations to keep them in your Favorites tab.</p>
+        <div id="manageFavoritesList" class="switcher-list" role="list"></div>
+      </div>
+    </div>
   </div>
 
   <!-- CORE SCREEN 3: NEW CONVERSATION / CONTACT SELECTION MODAL -->
